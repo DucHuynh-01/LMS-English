@@ -1,0 +1,19 @@
+name = "lms-jenny-english"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-12-01"
+
+# Mạng Việt Nam hay vào Cloudflare ở Hồng Kông, nơi Gemini từ chối ("User location is not supported").
+# Chạy phần máy chủ ở Singapore: Gemini phục vụ vùng này, và Firebase cũng ở asia-southeast1.
+[placement]
+region = "gcp:asia-southeast1"
+
+# Kho âm thanh. Thay `id` bằng ID của KV namespace trên Cloudflare trước khi deploy.
+[[kv_namespaces]]
+binding = "TTS_AUDIO"
+id = "62491c8c2c234b4baef8b63f5d56a0c1"
+
+# Không ghi khoá bí mật vào đây.
+[vars]
+FIREBASE_PROJECT_ID = "ms-jenny-english"
+FIREBASE_DATABASE_URL = "https://ms-jenny-english-default-rtdb.asia-southeast1.firebasedatabase.app"
+GEMINI_MODEL = "gemini-3.8-flash"

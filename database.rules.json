@@ -1,0 +1,174 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "users": {
+      ".indexOn": ["role", "classId"],
+      ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'teacher'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'teacher' && ((newData.exists() && (auth.uid !== $uid || newData.child('role').val() === 'teacher')) || (!newData.exists() && data.child('role').val() === 'student' && newData.parent().parent().child('deleted_students').child($uid).exists()))",
+        ".validate": "newData.hasChildren(['role', 'name']) && (newData.child('role').val() === 'teacher' || newData.hasChild('classId'))",
+        "role": { ".validate": "newData.val() === 'teacher' || newData.val() === 'student'" },
+        "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100" },
+        "classId": { ".validate": "newData.isString() && newData.val().length > 0" }
+      }
+    },
+
+    "classes": {
+      ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'teacher'",
+      "$classId": {
+        ".read": "auth != null && root.child('users').child(auth.uid).child('classId').val() === $classId",
+        ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'teacher'",
+        ".validate": "newData.hasChildren(['name', 'createdAt'])",
+        "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 50" },
+        "curriculumId": { ".validate": "newData.isString() && newData.val().length <= 50" },
+        "createdAt": { ".validate": "newData.isNumber()" }
+      }
+    },
+
+    "class_schedules": {
+      ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'teacher'",
+      "$classId": {
+        ".read": "auth != null && root.child('users').child(auth.uid).child('classId').val() === $classId",
+        ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'teacher'",
+        "$slot": {
+          ".validate": "newData.hasChildren(['day', 'start', 'end'])",
+          "day": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 7" },
+          "start": { ".validate": "newData.isString() && newData.val().matches(/^[0-2][0-9]:[0-5][0-9]$/)" },
+          "end": { ".validate": "newData.isString() && newData.val().matches(/^[0-2][0-9]:[0-5][0-9]$/)" },
+          "room": { ".validate": "newData.isString() && newData.val().length <= 50" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+
+    "students": {
+      ".indexOn": ["classId", "username"],
+      ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'teacher'",
+      "$studentId": {
+        ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'teacher' && (newData.exists() || newData.parent().parent().child('deleted_students').child($studentId).exists())",
+        ".validate": "newData.hasChildren(['name', 'classId', 'username', 'createdAt'])",
+        "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100" },
+        "englishName": { ".validate": "newData.isString() && newData.val().length <= 100" },
+        "classId": { ".validate": "newData.isString() && newData.val().length > 0" },
+        "username": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9._-]{3,30}$/)" },
+        "phone": { ".validate": "newData.isString() && newData.val().length <= 20" },
+        "createdAt": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "deleted_students": {
+      ".indexOn": ["deletedAt"],
+      ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'teacher'",
+      "$studentId": {
+        ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'teacher' && (newData.exists() || newData.parent().parent().child('students').child($studentId).exists())",
+        ".validate": "newData.hasChildren(['name', 'deletedAt'])",
+        "deletedAt": { ".validate": "newData.isNumber()" }
+      }
+    },
+
+    "assignments": {
+      ".indexOn": ["classId", "audience", "dueAt"],
+      ".read": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'teacher' || (root.child('users').child(auth.uid).child('role').val() === 'student' && query.orderByChild === 'audience' && query.equalTo === root.child('users').child(auth.uid).child('classId').val()))",
+      "$assignmentId": {
+        ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'student' && data.child('classId').val() === root.child('users').child(auth.uid).child('classId').val() && (!data.child('targetStudentIds').exists() || data.child('targetStudentIds').child(auth.uid).exists())",
+        ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'teacher'",
+        ".validate": "newData.hasChildren(['classId']) && !(newData.hasChild('audience') && newData.hasChild('targetStudentIds'))",
+        "classId": { ".validate": "newData.isString() && newData.val().length > 0" },
+        "audience": { ".validate": "newData.val() === newData.parent().child('classId').val()" }
+      }
+    },
+
+    "assignment_keys": {
+      ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'teacher'",
+      ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'teacher'"
+    },
+
+    "student_inbox": {
+      ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'teacher'",
+      ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'teacher'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
+      }
+    },
+
+    "exams": {
+      ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'teacher'",
+      ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'teacher'"
+    },
+
+    "submissions": {
+      ".indexOn": ["studentId", "assignmentId", "submittedAt"],
+      ".read": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'teacher' || (root.child('users').child(auth.uid).child('role').val() === 'student' && query.orderByChild === 'studentId' && query.equalTo === auth.uid))",
+      "$submissionId": {
+        ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'student' && data.child('studentId').val() === auth.uid",
+        ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'teacher'",
+        ".validate": "newData.hasChildren(['assignmentId', 'studentId'])",
+        "assignmentId": { ".validate": "newData.isString()" },
+        "studentId": { ".validate": "newData.isString()" }
+      }
+    },
+
+    "attempts": {
+      ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'teacher'",
+      ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'teacher'",
+      "$assignmentId": {
+        "$studentId": {
+          ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'student' && $studentId === auth.uid",
+          "startedAt": { ".write": "auth != null && $studentId === auth.uid && root.child('users').child(auth.uid).child('role').val() === 'student' && !root.child('submissions').child($assignmentId + '_' + $studentId).exists() && root.child('assignments').child($assignmentId).child('classId').val() === root.child('users').child(auth.uid).child('classId').val() && (!root.child('assignments').child($assignmentId).child('targetStudentIds').exists() || root.child('assignments').child($assignmentId).child('targetStudentIds').child(auth.uid).exists()) && !data.exists()", ".validate": "newData.isNumber()" },
+          "hiddenAt": { ".write": "auth != null && $studentId === auth.uid && root.child('users').child(auth.uid).child('role').val() === 'student' && !root.child('submissions').child($assignmentId + '_' + $studentId).exists() && root.child('assignments').child($assignmentId).child('classId').val() === root.child('users').child(auth.uid).child('classId').val() && (!root.child('assignments').child($assignmentId).child('targetStudentIds').exists() || root.child('assignments').child($assignmentId).child('targetStudentIds').child(auth.uid).exists())", ".validate": "newData.isNumber()" },
+          "leftAt": { ".write": "auth != null && $studentId === auth.uid && root.child('users').child(auth.uid).child('role').val() === 'student' && !root.child('submissions').child($assignmentId + '_' + $studentId).exists() && root.child('assignments').child($assignmentId).child('classId').val() === root.child('users').child(auth.uid).child('classId').val() && (!root.child('assignments').child($assignmentId).child('targetStudentIds').exists() || root.child('assignments').child($assignmentId).child('targetStudentIds').child(auth.uid).exists())", ".validate": "newData.isNumber()" },
+          "hiddenCount": { ".write": "auth != null && $studentId === auth.uid && root.child('users').child(auth.uid).child('role').val() === 'student' && !root.child('submissions').child($assignmentId + '_' + $studentId).exists() && root.child('assignments').child($assignmentId).child('classId').val() === root.child('users').child(auth.uid).child('classId').val() && (!root.child('assignments').child($assignmentId).child('targetStudentIds').exists() || root.child('assignments').child($assignmentId).child('targetStudentIds').child(auth.uid).exists()) && newData.exists() && (!data.exists() || newData.val() >= data.val())", ".validate": "newData.isNumber()" },
+          "reloads": { ".write": "auth != null && $studentId === auth.uid && root.child('users').child(auth.uid).child('role').val() === 'student' && !root.child('submissions').child($assignmentId + '_' + $studentId).exists() && root.child('assignments').child($assignmentId).child('classId').val() === root.child('users').child(auth.uid).child('classId').val() && (!root.child('assignments').child($assignmentId).child('targetStudentIds').exists() || root.child('assignments').child($assignmentId).child('targetStudentIds').child(auth.uid).exists()) && newData.exists() && (!data.exists() || newData.val() >= data.val())", ".validate": "newData.isNumber()" },
+          "answers": {
+            ".write": "auth != null && $studentId === auth.uid && root.child('users').child(auth.uid).child('role').val() === 'student' && !root.child('submissions').child($assignmentId + '_' + $studentId).exists() && root.child('assignments').child($assignmentId).child('classId').val() === root.child('users').child(auth.uid).child('classId').val() && (!root.child('assignments').child($assignmentId).child('targetStudentIds').exists() || root.child('assignments').child($assignmentId).child('targetStudentIds').child(auth.uid).exists())",
+            "$questionId": { ".validate": "newData.isString() && newData.val().length <= 500" }
+          }
+        }
+      }
+    },
+
+    "monthly_reports": {
+      ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'teacher'",
+      ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'teacher'",
+      "$classId": {
+        "$month": {
+          ".validate": "$month.matches(/^[0-9]{4}-(0[1-9]|1[0-2])$/)",
+          "$studentId": {
+            ".validate": "newData.hasChildren(['comment', 'updatedAt'])",
+            "comment": { ".validate": "newData.isString() && newData.val().length <= 1000" },
+            "updatedAt": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        }
+      }
+    },
+
+    "config": {
+      ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'teacher'",
+      "$key": {
+        ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'teacher'"
+      },
+      "tts": {
+        ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'teacher'",
+        "$hash": { ".validate": "$hash.length === 64 && newData.val() === $hash" }
+      },
+      "ai": {
+        ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'teacher'",
+        "key": { ".validate": "newData.isString() && newData.val().length >= 20 && newData.val().length <= 200" },
+        "keys": {
+          "$keyId": {
+            ".validate": "newData.hasChildren(['key', 'otherProject', 'addedAt'])",
+            "key": { ".validate": "newData.isString() && newData.val().length >= 20 && newData.val().length <= 200" },
+            "otherProject": { ".validate": "newData.isBoolean()" },
+            "addedAt": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+node_modules
+dist
+.wrangler
+*.tsbuildinfo
+*.log
+
+# Khoá và cấu hình riêng: không đưa lên đâu cả
+.env
+.env.*
+!.env.example
+.dev.vars
